@@ -16,9 +16,14 @@ def validate_entry(text):
     if text != text.strip():
         raise ValueError("entry must not have leading or trailing whitespace")
     if len(text) > MAX_ENTRY_LENGTH:
-        raise ValueError(f"entry must be at most {MAX_ENTRY_LENGTH} characters")
-    if "\n" in text or "\r" in text:
-        raise ValueError("entry must be a single line")
+        raise ValueError(
+            f"entry must be at most {MAX_ENTRY_LENGTH} characters "
+            f"(got {len(text)}, {len(text) - MAX_ENTRY_LENGTH} over)"
+        )
+    if "\n" in text or "\r" in text or "\t" in text:
+        raise ValueError("entry must be a single line without tabs")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+        raise ValueError("entry must not contain control characters")
     return text
 
 
@@ -43,8 +48,9 @@ def main(argv=None):
         print(f"error: failed to write entry to {args.output}: {exc}", file=sys.stderr)
         return 1
     print(
-        f"wrote {len(text)} characters "
-        f"({len(text.encode('utf-8'))} bytes) to {args.output}"
+        f"wrote {len(text)}/{MAX_ENTRY_LENGTH} characters "
+        f"({MAX_ENTRY_LENGTH - len(text)} remaining, "
+        f"{len(text.encode('utf-8'))} bytes, single line) to {args.output}"
     )
     return 0
 
